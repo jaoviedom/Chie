@@ -46,6 +46,10 @@
                        class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('aprendices.mi-qr') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
                         Mi QR
                     </a>
+                    <a href="{{ route('justificaciones.index') }}"
+                       class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('justificaciones.index') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+                        Justificaciones
+                    </a>
                 @endif
                 @if (in_array($role, ['Admin', 'Instructor'], true))
                     <a href="{{ route('fichas.index') }}"

@@ -121,14 +121,14 @@ class AsistenciaController extends Controller
 
             if (! $aprendiz) {
                 $errors++;
-                $errorDetails[] = 'QR no encontrado: ' . $item['qr_token'];
+                $errorDetails[] = 'QR no encontrado: '.$item['qr_token'];
 
                 continue;
             }
 
             if (! $ficha->aprendices()->where('users.id', $aprendiz->id)->exists()) {
                 $errors++;
-                $errorDetails[] = $aprendiz->name . ' no pertenece a la ficha ' . $ficha->numero_ficha;
+                $errorDetails[] = $aprendiz->name.' no pertenece a la ficha '.$ficha->numero_ficha;
 
                 continue;
             }

@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\FichaAprendizController;
 use App\Http\Controllers\FichaController;
 use App\Http\Controllers\FichaInstructorController;
+use App\Http\Controllers\JustificacionController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -50,6 +51,9 @@ Route::post('/register', [RegisterController::class, 'store'])->name('register.s
 
 Route::middleware('auth')->group(function () {
     Route::get('/mi-qr', [AprendizQrController::class, 'show'])->name('aprendices.mi-qr');
+    Route::get('/justificaciones', [JustificacionController::class, 'index'])->name('justificaciones.index');
+    Route::post('/justificaciones/programada', [JustificacionController::class, 'storeProgramada'])->name('justificaciones.programada.store');
+    Route::post('/justificaciones/no-programada', [JustificacionController::class, 'storeNoProgramada'])->name('justificaciones.no-programada.store');
     Route::get('/pendiente', fn () => view('auth.pendiente'))->name('pendiente');
     Route::get('/usuarios', [UserRoleController::class, 'index'])->name('admin.users.index');
     Route::patch('/usuarios/{user}/rol', [UserRoleController::class, 'update'])->name('admin.users.role');
