@@ -39,23 +39,34 @@
         </div>
 
         @auth
+            @php($role = auth()->user()->role)
             <nav aria-label="Menú principal" class="max-w-4xl mx-auto px-4 sm:px-6 pb-3 flex items-center gap-1.5 overflow-x-auto text-xs">
-                <a href="{{ route('fichas.index') }}"
-                   class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('fichas.index') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
-                    Fichas
-                </a>
-                <a href="{{ route('fichas.create') }}"
-                   class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('fichas.create') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
-                    Nueva Ficha
-                </a>
-                <a href="{{ route('aprendices.import') }}"
-                   class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('aprendices.import') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
-                    Importar Aprendices
-                </a>
-                <a href="{{ route('admin.users.index') }}"
-                   class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('admin.users.index') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
-                    Usuarios y Roles
-                </a>
+                @if ($role === 'Aprendiz')
+                    <a href="{{ route('aprendices.mi-qr') }}"
+                       class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('aprendices.mi-qr') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+                        Mi QR
+                    </a>
+                @endif
+                @if (in_array($role, ['Admin', 'Instructor'], true))
+                    <a href="{{ route('fichas.index') }}"
+                       class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('fichas.index') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+                        Fichas
+                    </a>
+                @endif
+                @if ($role === 'Admin')
+                    <a href="{{ route('fichas.create') }}"
+                       class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('fichas.create') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+                        Nueva Ficha
+                    </a>
+                    <a href="{{ route('aprendices.import') }}"
+                       class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('aprendices.import') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+                        Importar Aprendices
+                    </a>
+                    <a href="{{ route('admin.users.index') }}"
+                       class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('admin.users.index') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+                        Usuarios y Roles
+                    </a>
+                @endif
             </nav>
         @endauth
     </header>
@@ -93,6 +104,10 @@
             const delay = parseInt(el.dataset.autoDismiss, 10) || 5000;
             setTimeout(() => dismissAlert(el), delay);
         });
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+        }
     </script>
 </body>
 </html>

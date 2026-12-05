@@ -9,7 +9,7 @@ class FichaPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->role === 'Admin';
+        return in_array($user->role, ['Admin', 'Instructor'], true);
     }
 
     public function create(User $user): bool
@@ -31,5 +31,21 @@ class FichaPolicy
     public function manageInstructores(User $user, Ficha $ficha): bool
     {
         return $this->manageAprendices($user, $ficha);
+    }
+
+    public function takeAttendance(User $user, Ficha $ficha): bool
+    {
+        if ($user->role !== 'Instructor') {
+            return false;
+        }
+
+        if ($ficha->instructor_gerente_id === $user->id) {
+            return true;
+        }
+
+        return $ficha->instructores()
+            ->where('users.id', $user->id)
+            ->wherePivot('activo', true)
+            ->exists();
     }
 }

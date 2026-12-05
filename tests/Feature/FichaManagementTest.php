@@ -157,7 +157,11 @@ class FichaManagementTest extends TestCase
 
         foreach (['Coordinador', 'Aprendiz', 'Instructor', 'Instructor gerente de ficha'] as $role) {
             $user = User::factory()->create(['role' => $role]);
-            $this->actingAs($user)->get('/fichas')->assertForbidden();
+            if ($role !== 'Instructor') {
+                $this->actingAs($user)->get('/fichas')->assertForbidden();
+            } else {
+                $this->actingAs($user)->get('/fichas')->assertOk();
+            }
             $this->actingAs($user)->get('/fichas/create')->assertForbidden();
             $this->actingAs($user)->post('/fichas', [])->assertForbidden();
         }

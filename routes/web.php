@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\UserRoleController;
 use App\Http\Controllers\AprendizImportController;
 use App\Http\Controllers\AprendizQrController;
+use App\Http\Controllers\AsistenciaController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\FichaAprendizController;
 use App\Http\Controllers\FichaController;
@@ -12,6 +13,10 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
+    if (Auth::check() && Auth::user()->role === 'Aprendiz') {
+        return redirect()->route('aprendices.mi-qr');
+    }
+
     return redirect()->route('fichas.index');
 });
 
@@ -27,6 +32,10 @@ Route::post('/login', function (Request $request) {
 
     if (Auth::attempt($credentials)) {
         $request->session()->regenerate();
+
+        if (Auth::user()->role === 'Aprendiz') {
+            return redirect()->route('aprendices.mi-qr');
+        }
 
         return redirect()->intended('/fichas');
     }
@@ -63,6 +72,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/fichas/{ficha}/instructores', [FichaInstructorController::class, 'store'])->name('fichas.instructores.store');
     Route::patch('/fichas/{ficha}/instructores/{instructor}/desactivar', [FichaInstructorController::class, 'deactivate'])->name('fichas.instructores.deactivate');
     Route::patch('/fichas/{ficha}/instructores/{instructor}/toggle', [FichaInstructorController::class, 'toggle'])->name('fichas.instructores.toggle');
+    Route::get('/fichas/{ficha}/asistencia', [AsistenciaController::class, 'index'])->name('fichas.asistencia.index');
+    Route::post('/fichas/{ficha}/asistencia/escanear', [AsistenciaController::class, 'scan'])->name('fichas.asistencia.scan');
+    Route::post('/fichas/{ficha}/asistencia/sincronizar', [AsistenciaController::class, 'sync'])->name('fichas.asistencia.sync');
 
     Route::get('/aprendices/importar', [AprendizImportController::class, 'create'])->name('aprendices.import');
     Route::post('/aprendices/importar', [AprendizImportController::class, 'store'])->name('aprendices.import.store');

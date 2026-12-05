@@ -16,7 +16,19 @@ class FichaController extends Controller
     {
         Gate::authorize('viewAny', Ficha::class);
 
-        $fichas = Ficha::with('instructorGerente')->latest()->get();
+        $user = auth()->user();
+        $query = Ficha::with('instructorGerente')->latest();
+
+        if ($user->role === 'Instructor') {
+            $query->where(function ($q) use ($user) {
+                $q->where('instructor_gerente_id', $user->id)
+                    ->orWhereHas('instructores', function ($sub) use ($user) {
+                        $sub->where('users.id', $user->id)->where('ficha_instructor.activo', true);
+                    });
+            });
+        }
+
+        $fichas = $query->get();
 
         return view('fichas.index', compact('fichas'));
     }
