@@ -28,19 +28,27 @@
             <div class="flex items-center gap-2">
                 @yield('header_action')
                 @auth
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition">
-                            Salir
-                        </button>
-                    </form>
+                    <button type="button"
+                            id="mobile-menu-toggle"
+                            onclick="toggleMobileMenu()"
+                            aria-label="Abrir menú"
+                            aria-expanded="false"
+                            aria-controls="main-nav"
+                            class="sm:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+                        <svg id="mobile-menu-icon-open" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                        <svg id="mobile-menu-icon-close" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
                 @endauth
             </div>
         </div>
 
         @auth
             @php($role = auth()->user()->role)
-            <nav aria-label="Menú principal" class="max-w-4xl mx-auto px-4 sm:px-6 pb-3 flex items-center gap-1.5 overflow-x-auto text-xs">
+            <nav id="main-nav" aria-label="Menú principal" class="hidden sm:flex max-w-4xl mx-auto px-4 sm:px-6 pb-3 flex-col sm:flex-row sm:items-center gap-1.5 sm:overflow-x-auto text-xs">
                 @if ($role === 'Aprendiz')
                     <a href="{{ route('aprendices.mi-qr') }}"
                        class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('aprendices.mi-qr') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
@@ -49,6 +57,12 @@
                     <a href="{{ route('justificaciones.index') }}"
                        class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('justificaciones.index') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
                         Justificaciones
+                    </a>
+                @endif
+                @if (in_array($role, ['Coordinador', 'Instructor'], true))
+                    <a href="{{ route('reportes.index') }}"
+                       class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('reportes.index') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+                        Reportes
                     </a>
                 @endif
                 @if (in_array($role, ['Admin', 'Instructor'], true))
@@ -70,7 +84,17 @@
                        class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('admin.users.index') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
                         Usuarios y Roles
                     </a>
+                    <a href="{{ route('admin.trimestres.index') }}"
+                       class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('admin.trimestres.index') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+                        Trimestres
+                    </a>
                 @endif
+                <form method="POST" action="{{ route('logout') }}" class="sm:ml-auto">
+                    @csrf
+                    <button type="submit" class="w-full sm:w-auto text-left px-3.5 py-1.5 rounded-full text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+                        Salir
+                    </button>
+                </form>
             </nav>
         @endauth
     </header>
@@ -94,6 +118,21 @@
     @endif
 
     <script>
+        function toggleMobileMenu() {
+            const nav = document.getElementById('main-nav');
+            const btn = document.getElementById('mobile-menu-toggle');
+            const openIcon = document.getElementById('mobile-menu-icon-open');
+            const closeIcon = document.getElementById('mobile-menu-icon-close');
+            if (!nav || !btn) return;
+
+            const isHidden = nav.classList.toggle('hidden');
+            nav.classList.toggle('flex', !isHidden);
+            btn.setAttribute('aria-expanded', String(!isHidden));
+            btn.setAttribute('aria-label', isHidden ? 'Abrir menú' : 'Cerrar menú');
+            openIcon?.classList.toggle('hidden', !isHidden);
+            closeIcon?.classList.toggle('hidden', isHidden);
+        }
+
         function dismissAlert(el) {
             if (!el || el.dataset.dismissing) return;
             el.dataset.dismissing = 'true';

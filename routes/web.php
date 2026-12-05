@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\TrimestreController;
 use App\Http\Controllers\Admin\UserRoleController;
 use App\Http\Controllers\AprendizImportController;
 use App\Http\Controllers\AprendizQrController;
@@ -9,6 +10,8 @@ use App\Http\Controllers\FichaAprendizController;
 use App\Http\Controllers\FichaController;
 use App\Http\Controllers\FichaInstructorController;
 use App\Http\Controllers\JustificacionController;
+use App\Http\Controllers\JustificacionReviewController;
+use App\Http\Controllers\ReporteController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -57,6 +60,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/pendiente', fn () => view('auth.pendiente'))->name('pendiente');
     Route::get('/usuarios', [UserRoleController::class, 'index'])->name('admin.users.index');
     Route::patch('/usuarios/{user}/rol', [UserRoleController::class, 'update'])->name('admin.users.role');
+    Route::get('/trimestres', [TrimestreController::class, 'index'])->name('admin.trimestres.index');
+    Route::post('/trimestres', [TrimestreController::class, 'store'])->name('admin.trimestres.store');
+    Route::get('/trimestres/{trimestre}/edit', [TrimestreController::class, 'edit'])->name('admin.trimestres.edit');
+    Route::put('/trimestres/{trimestre}', [TrimestreController::class, 'update'])->name('admin.trimestres.update');
     Route::post('/logout', function (Request $request) {
         Auth::logout();
         $request->session()->invalidate();
@@ -79,6 +86,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/fichas/{ficha}/asistencia', [AsistenciaController::class, 'index'])->name('fichas.asistencia.index');
     Route::post('/fichas/{ficha}/asistencia/escanear', [AsistenciaController::class, 'scan'])->name('fichas.asistencia.scan');
     Route::post('/fichas/{ficha}/asistencia/sincronizar', [AsistenciaController::class, 'sync'])->name('fichas.asistencia.sync');
+    Route::get('/fichas/{ficha}/justificaciones', [JustificacionReviewController::class, 'index'])->name('fichas.justificaciones.index');
+    Route::patch('/justificaciones/{justificacion}/valorar', [JustificacionReviewController::class, 'valorar'])->name('justificaciones.valorar');
+    Route::get('/justificaciones/{justificacion}/archivo/{tipo}', [JustificacionReviewController::class, 'archivo'])->name('justificaciones.archivo');
+    Route::get('/reportes', [ReporteController::class, 'index'])->name('reportes.index');
 
     Route::get('/aprendices/importar', [AprendizImportController::class, 'create'])->name('aprendices.import');
     Route::post('/aprendices/importar', [AprendizImportController::class, 'store'])->name('aprendices.import.store');

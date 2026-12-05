@@ -57,6 +57,10 @@
                             </a>
                         @endcan
                         @can('takeAttendance', $ficha)
+                            <a href="{{ route('fichas.justificaciones.index', $ficha) }}"
+                                class="text-xs font-semibold text-amber-700 hover:underline">
+                                Justificaciones
+                            </a>
                             <a href="{{ route('fichas.asistencia.index', $ficha) }}"
                                 class="text-xs font-semibold text-[#2e8800] hover:text-[#246b00] hover:underline">
                                 Asistencia QR →
