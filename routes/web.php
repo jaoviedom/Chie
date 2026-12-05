@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\UserRoleController;
 use App\Http\Controllers\AprendizImportController;
+use App\Http\Controllers\AprendizQrController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\FichaAprendizController;
 use App\Http\Controllers\FichaController;
@@ -39,6 +40,7 @@ Route::get('/register', [RegisterController::class, 'create'])->name('register')
 Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/mi-qr', [AprendizQrController::class, 'show'])->name('aprendices.mi-qr');
     Route::get('/pendiente', fn () => view('auth.pendiente'))->name('pendiente');
     Route::get('/usuarios', [UserRoleController::class, 'index'])->name('admin.users.index');
     Route::patch('/usuarios/{user}/rol', [UserRoleController::class, 'update'])->name('admin.users.role');

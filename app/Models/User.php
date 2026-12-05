@@ -23,7 +23,13 @@ class User extends Authenticatable
         'password',
         'role',
         'documento',
+        'qr_token',
     ];
+
+    public function fichasComoAprendiz()
+    {
+        return $this->belongsToMany(Ficha::class, 'ficha_aprendiz', 'aprendiz_id', 'ficha_id')->withTimestamps();
+    }
 
     /**
      * Get the attributes that should be cast.
