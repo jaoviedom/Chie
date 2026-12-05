@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@yield('title', 'Chie · SENA')</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
+    </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-900 min-h-screen antialiased">
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-[#00324D] text-white flex items-center justify-center font-bold text-sm shadow-sm">
+                    <span class="text-[#39A900]">C</span>
+                </div>
+                <div class="leading-tight">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Chie · SENA</span>
+                    <h1 class="text-sm sm:text-base font-bold text-slate-900">@yield('header_title', 'Panel')</h1>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                @yield('header_action')
+                @auth
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition">
+                            Salir
+                        </button>
+                    </form>
+                @endauth
+            </div>
+        </div>
+
+        @auth
+            <nav aria-label="Menú principal" class="max-w-4xl mx-auto px-4 sm:px-6 pb-3 flex items-center gap-1.5 overflow-x-auto text-xs">
+                <a href="{{ route('fichas.index') }}"
+                   class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('fichas.index') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+                    Fichas
+                </a>
+                <a href="{{ route('fichas.create') }}"
+                   class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('fichas.create') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+                    Nueva Ficha
+                </a>
+                <a href="{{ route('aprendices.import') }}"
+                   class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('aprendices.import') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+                    Importar Aprendices
+                </a>
+                <a href="{{ route('admin.users.index') }}"
+                   class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('admin.users.index') ? 'bg-[#00324D] text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">
+                    Usuarios y Roles
+                </a>
+            </nav>
+        @endauth
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+        @yield('content')
+    </main>
+
+    @if (session('status'))
+        <div role="status" data-auto-dismiss="5000"
+             class="fixed bottom-4 right-4 z-50 max-w-sm w-[calc(100%-2rem)] rounded-2xl bg-[#00324D] text-white px-4 py-3 text-sm font-medium shadow-xl ring-1 ring-white/10 flex items-center justify-between gap-3 transition-all duration-300 ease-out translate-y-4 opacity-0">
+            <span class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-[#39A900] shrink-0"></span>
+                <span>{{ session('status') }}</span>
+            </span>
+            <button type="button" onclick="dismissAlert(this.parentElement)" aria-label="Cerrar mensaje"
+                    class="text-slate-300 hover:text-white font-bold text-xs px-1.5 py-0.5 rounded-lg hover:bg-white/10">
+                ✕
+            </button>
+        </div>
+    @endif
+
+    <script>
+        function dismissAlert(el) {
+            if (!el || el.dataset.dismissing) return;
+            el.dataset.dismissing = 'true';
+            el.classList.add('opacity-0', 'translate-y-4');
+            setTimeout(() => el.remove(), 300);
+        }
+
+        document.querySelectorAll('[data-auto-dismiss]').forEach((el) => {
+            requestAnimationFrame(() => {
+                el.classList.remove('translate-y-4', 'opacity-0');
+            });
+            const delay = parseInt(el.dataset.autoDismiss, 10) || 5000;
+            setTimeout(() => dismissAlert(el), delay);
+        });
+    </script>
+</body>
+</html>

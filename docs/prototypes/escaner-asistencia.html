@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prototipo: Escáner QR de Asistencia — SENA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sena: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#39A900',
+              600: '#2e8800',
+              700: '#246b00',
+              navy: '#00324D',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    dialog::backdrop {
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(2px);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Barra de Playground (Solo Prototipo) -->
+  <aside aria-label="Controles de prototipo" class="bg-slate-900 text-white px-3 py-2.5 sticky top-0 z-50 shadow-md">
+    <div class="max-w-md mx-auto flex flex-col gap-2">
+      <div class="flex items-center justify-between text-xs text-slate-300">
+        <span class="font-semibold uppercase tracking-wider text-emerald-400">Playground · Mobile-First</span>
+        <span id="state-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 font-mono">normal</span>
+      </div>
+      <div class="flex flex-wrap gap-1.5" role="group" aria-label="Estados del prototipo">
+        <button type="button" onclick="setState('normal')" class="pg-btn px-2.5 py-1 rounded text-xs font-medium bg-slate-700 hover:bg-slate-600 transition">Normal</button>
+        <button type="button" onclick="setState('tiempo')" class="pg-btn px-2.5 py-1 rounded text-xs font-medium bg-slate-700 hover:bg-slate-600 transition">A tiempo</button>
+        <button type="button" onclick="setState('tarde')" class="pg-btn px-2.5 py-1 rounded text-xs font-medium bg-slate-700 hover:bg-slate-600 transition">Tarde + Penitencia</button>
+        <button type="button" onclick="setState('offline')" class="pg-btn px-2.5 py-1 rounded text-xs font-medium bg-slate-700 hover:bg-slate-600 transition">Offline (Cola)</button>
+        <button type="button" onclick="setState('error')" class="pg-btn px-2.5 py-1 rounded text-xs font-medium bg-slate-700 hover:bg-slate-600 transition">Error QR</button>
+        <button type="button" onclick="setState('empty')" class="pg-btn px-2.5 py-1 rounded text-xs font-medium bg-slate-700 hover:bg-slate-600 transition">Sin Fichas</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Contenedor Mobile-First -->
+  <main class="flex-1 w-full max-w-md mx-auto bg-white shadow-sm flex flex-col">
+
+    <!-- Header de la App -->
+    <header class="px-4 py-3 border-b border-sena-navy/20 flex items-center justify-between bg-sena-navy text-white">
+      <div>
+        <p class="text-xs font-semibold text-emerald-300 uppercase tracking-wide">Control de Asistencia · SENA</p>
+        <h1 class="text-base font-bold text-white">Escáner QR · Instructor</h1>
+      </div>
+      <div id="network-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span>En línea</span>
+      </div>
+    </header>
+
+    <!-- Banner Offline (visible solo en estado offline) -->
+    <div id="offline-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2.5 flex items-center justify-between gap-3">
+      <div class="text-xs text-amber-900">
+        <p class="font-semibold">Modo sin conexión activo</p>
+        <p><span id="queue-count" class="font-bold">3</span> registros guardados localmente para sincronizar.</p>
+      </div>
+      <button type="button" onclick="alert('Sincronizando 3 registros con el servidor...')" class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 min-h-[36px]">
+        Sincronizar
+      </button>
+    </div>
+
+    <!-- Estado Empty (Sin fichas asignadas) -->
+    <section id="empty-view" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mb-3 text-slate-400">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      </div>
+      <h2 class="text-base font-semibold text-slate-900">No tienes fichas programadas hoy</h2>
+      <p class="text-sm text-slate-500 mt-1 max-w-xs">Cuando el Coordinador te asigne una ficha y jornada para hoy, aparecerá aquí para tomar asistencia.</p>
+    </section>
+
+    <!-- Vista Principal del Escáner -->
+    <div id="scanner-view" class="flex-1 flex flex-col p-4 gap-4">
+
+      <!-- Selector de Ficha / Curso -->
+      <section aria-label="Ficha seleccionada" class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col gap-2">
+        <label for="ficha-select" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">Curso / Ficha activa</label>
+        <select id="ficha-select" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sena-500">
+          <option value="2758491">ADSO · Ficha 2758491 (Mañana · Amb. 304)</option>
+          <option value="2819204">Redes de Datos · Ficha 2819204 (Tarde · Amb. 201)</option>
+        </select>
+
+        <!-- Indicador de Periodo de Gracia -->
+        <div class="flex items-center justify-between text-xs pt-1">
+          <span class="text-slate-600">Inicio: <strong>07:00 AM</strong> · Gracia: <strong>15 min</strong></span>
+          <span id="grace-badge" class="px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800">
+            En periodo de gracia
+          </span>
+        </div>
+      </section>
+
+      <!-- Visor de Cámara QR -->
+      <section aria-label="Visor de cámara QR" class="relative rounded-2xl overflow-hidden bg-slate-900 aspect-[4/3] flex flex-col items-center justify-center text-white shadow-inner">
+        <!-- Marco de escaneo -->
+        <div class="w-48 h-48 border-2 border-white/40 rounded-2xl relative flex items-center justify-center">
+          <span class="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-4 border-l-4 border-sena-500 rounded-tl-xl"></span>
+          <span class="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-4 border-r-4 border-sena-500 rounded-tr-xl"></span>
+          <span class="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-4 border-l-4 border-sena-500 rounded-bl-xl"></span>
+          <span class="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-4 border-r-4 border-sena-500 rounded-br-xl"></span>
+          <p class="text-xs text-slate-300 text-center px-4">Apunta al código QR del aprendiz</p>
+        </div>
+
+        <!-- Botón de simulación táctil -->
+        <button type="button" onclick="setState('tiempo')" class="mt-4 px-4 py-2 rounded-full bg-sena-500 hover:bg-sena-600 text-white text-xs font-semibold shadow min-h-[40px]">
+          Simular lectura QR
+        </button>
+      </section>
+
+      <!-- Feedback de última lectura (aria-live) -->
+      <div id="feedback-box" aria-live="polite" class="hidden rounded-xl p-3.5 border text-sm"></div>
+
+      <!-- Resumen rápido de la sesión -->
+      <section aria-label="Resumen de asistencia" class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+          <p class="text-lg font-bold text-slate-900">18</p>
+          <p class="text-[11px] text-slate-500 font-medium">A tiempo</p>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+          <p class="text-lg font-bold text-amber-700">3</p>
+          <p class="text-[11px] text-amber-700 font-medium">Tarde</p>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+          <p class="text-lg font-bold text-slate-500">4</p>
+          <p class="text-[11px] text-slate-500 font-medium">Pendientes</p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Modal Nativo (<dialog>) para Penitencia Aleatoria -->
+  <dialog id="penitencia-dialog" class="rounded-2xl p-0 max-w-sm w-[92%] shadow-xl border border-slate-200">
+    <div class="p-5 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Llegada Tarde · 07:22 AM</span>
+        <button type="button" onclick="document.getElementById('penitencia-dialog').close()" aria-label="Cerrar" class="text-slate-400 hover:text-slate-700 p-1">✕</button>
+      </div>
+      <div>
+        <h2 class="text-base font-bold text-slate-900">Camila Andrea Rojas</h2>
+        <p class="text-xs text-slate-500">CC 1.024.558.912 · Ficha 2758491</p>
+      </div>
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5">
+        <p class="text-xs font-semibold text-amber-800 uppercase tracking-wide mb-1">Penitencia asignada aleatoriamente</p>
+        <p class="text-sm font-bold text-slate-900">“Realizar 15 sentadillas frente al grupo y compartir un dato curioso del tema de hoy.”</p>
+      </div>
+      <button type="button" onclick="document.getElementById('penitencia-dialog').close()" class="w-full py-2.5 rounded-xl bg-sena-500 hover:bg-sena-600 text-white text-sm font-semibold min-h-[44px]">
+        Confirmar y continuar
+      </button>
+    </div>
+  </dialog>
+
+  <script>
+    const feedbackBox = document.getElementById('feedback-box');
+    const offlineBanner = document.getElementById('offline-banner');
+    const networkPill = document.getElementById('network-pill');
+    const graceBadge = document.getElementById('grace-badge');
+    const emptyView = document.getElementById('empty-view');
+    const scannerView = document.getElementById('scanner-view');
+    const stateBadge = document.getElementById('state-badge');
+    const penitenciaDialog = document.getElementById('penitencia-dialog');
+
+    function setState(state) {
+      stateBadge.textContent = state;
+      if (penitenciaDialog.open) penitenciaDialog.close();
+
+      // Reset visibilities
+      emptyView.classList.add('hidden');
+      scannerView.classList.remove('hidden');
+      offlineBanner.classList.add('hidden');
+      feedbackBox.classList.add('hidden');
+
+      networkPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+      networkPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>En línea</span>';
+
+      graceBadge.className = 'px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800';
+      graceBadge.textContent = 'En periodo de gracia';
+
+      if (state === 'empty') {
+        scannerView.classList.add('hidden');
+        emptyView.classList.remove('hidden');
+      } else if (state === 'tiempo') {
+        feedbackBox.className = 'rounded-xl p-3.5 border text-sm bg-emerald-50 border-emerald-200 text-emerald-900';
+        feedbackBox.innerHTML = '<p class="font-bold">✓ Asistencia registrada a tiempo</p><p class="text-xs mt-0.5">Juan Sebastián Pérez · 07:08 AM</p>';
+        feedbackBox.classList.remove('hidden');
+      } else if (state === 'tarde') {
+        graceBadge.className = 'px-2 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800';
+        graceBadge.textContent = 'Fuera de gracia (+7 min)';
+        feedbackBox.className = 'rounded-xl p-3.5 border text-sm bg-amber-50 border-amber-200 text-amber-900';
+        feedbackBox.innerHTML = '<p class="font-bold">⚠ Llegada tarde registrada</p><p class="text-xs mt-0.5">Camila Andrea Rojas · Penitencia asignada</p>';
+        feedbackBox.classList.remove('hidden');
+        penitenciaDialog.showModal();
+      } else if (state === 'offline') {
+        offlineBanner.classList.remove('hidden');
+        networkPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200';
+        networkPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Sin conexión</span>';
+        feedbackBox.className = 'rounded-xl p-3.5 border text-sm bg-slate-50 border-slate-200 text-slate-800';
+        feedbackBox.innerHTML = '<p class="font-bold">◷ Guardado en cola local</p><p class="text-xs mt-0.5">Se sincronizará automáticamente al recuperar internet.</p>';
+        feedbackBox.classList.remove('hidden');
+      } else if (state === 'error') {
+        feedbackBox.className = 'rounded-xl p-3.5 border text-sm bg-rose-50 border-rose-200 text-rose-900';
+        feedbackBox.innerHTML = '<p class="font-bold">✕ Código QR no válido</p><p class="text-xs mt-0.5">El aprendiz no pertenece a la ficha 2758491.</p>';
+        feedbackBox.classList.remove('hidden');
+      }
+    }
+  </script>
+</body>
+</html>
